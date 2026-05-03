@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>romhack preview</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --page-pad: 20px;
+        --stage-gap: 22px;
+        --logo-max-height: clamp(96px, 16dvh, 168px);
+        --screen-max-width: 1000px;
+        --bg: #101114;
+        --ink: #f8f5df;
+        --muted: #9da9b8;
+        --screen: #050607;
+        --shell: #1b1d26;
+        --shell-hi: #2d3140;
+        --line: rgba(248, 245, 223, 0.16);
+        --glass: rgba(8, 9, 13, 0.82);
+        --bad: #ff6b6b;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        background:
+          radial-gradient(circle at 18% 12%, rgba(255, 207, 69, 0.12), transparent 28%),
+          radial-gradient(circle at 82% 24%, rgba(94, 231, 198, 0.1), transparent 30%),
+          linear-gradient(135deg, #161720 0%, var(--bg) 48%, #090a0d 100%);
+        color: var(--ink);
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      body {
+        height: 100vh;
+        height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+
+      main {
+        width: min(100%, 1180px);
+        height: 100vh;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: var(--stage-gap);
+        padding: var(--page-pad);
+        overflow: hidden;
+      }
+
+      #logo-stage {
+        flex: 0 0 auto;
+        width: min(70vw, 720px);
+        max-width: 100%;
+        max-height: var(--logo-max-height);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      #title-logo {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-width: 100%;
+        max-height: var(--logo-max-height);
+        object-fit: contain;
+        filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.46));
+      }
+
+      .fallback-logo {
+        width: min(100%, 720px);
+        padding: 12px 18px;
+        color: var(--ink);
+        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        font-size: clamp(30px, 6vw, 58px);
+        line-height: 1.02;
+        font-weight: 800;
+        text-align: center;
+        text-transform: uppercase;
+        overflow-wrap: anywhere;
+        border: 1px solid rgba(248, 245, 223, 0.18);
+        border-radius: 8px;
+        background: rgba(8, 9, 13, 0.28);
+        text-shadow: 0 15px 26px rgba(0, 0, 0, 0.5);
+      }
+
+      #game-shell {
+        position: relative;
+        flex: 0 1 auto;
+        width: min(100%, var(--screen-max-width), calc((100dvh - var(--logo-max-height) - var(--stage-gap) - (var(--page-pad) * 2) - 2px) * 4 / 3));
+        aspect-ratio: 4 / 3;
+        min-height: 0;
+        max-height: calc(100dvh - var(--logo-max-height) - var(--stage-gap) - (var(--page-pad) * 2) - 2px);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 14px;
+        background:
+          linear-gradient(180deg, var(--shell-hi), var(--shell)),
+          var(--shell);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.08),
+          0 26px 60px rgba(0, 0, 0, 0.52);
+      }
+
+      #game-shell::before {
+        content: "";
+        position: absolute;
+        inset: 8px;
+        border-radius: 5px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        pointer-events: none;
+      }
+
+      #game {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        border-radius: 4px;
+        background:
+          linear-gradient(transparent 50%, rgba(255, 255, 255, 0.025) 51%) 0 0 / 100% 4px,
+          var(--screen);
+      }
+
+      #game-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+      }
+
+      #toast,
+      #status-panel {
+        position: fixed;
+        z-index: 10;
+        max-width: min(520px, calc(100vw - 28px));
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--glass);
+        color: var(--muted);
+        backdrop-filter: blur(16px);
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
+      }
+
+      #toast {
+        left: 50%;
+        bottom: 18px;
+        min-height: 36px;
+        padding: 8px 12px;
+        transform: translateX(-50%);
+        font-size: 13px;
+        opacity: 0;
+        transition: opacity 180ms ease;
+        pointer-events: none;
+      }
+
+      #toast.visible {
+        opacity: 1;
+      }
+
+      #toast.error {
+        color: var(--bad);
+      }
+
+      #status-control {
+        position: fixed;
+        right: 15px;
+        bottom: 15px;
+        z-index: 12;
+      }
+
+      #status-toggle {
+        width: 26px;
+        height: 26px;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border: 1px solid rgba(248, 245, 223, 0.2);
+        border-radius: 50%;
+        background: rgba(8, 9, 13, 0.42);
+        color: rgba(248, 245, 223, 0.58);
+        cursor: default;
+        font-size: 13px;
+        font-weight: 800;
+        line-height: 1;
+        backdrop-filter: blur(12px);
+      }
+
+      #status-toggle:focus-visible {
+        outline: 2px solid rgba(94, 231, 198, 0.72);
+        outline-offset: 3px;
+      }
+
+      #status-panel {
+        right: 0;
+        bottom: 34px;
+        display: grid;
+        gap: 8px;
+        min-width: 260px;
+        padding: 10px 12px;
+        font-size: 12px;
+        opacity: 0;
+        transform: translateY(5px);
+        transition:
+          opacity 160ms ease,
+          transform 160ms ease;
+        pointer-events: none;
+      }
+
+      #status-control:hover #status-panel,
+      #status-control:focus-within #status-panel {
+        opacity: 1;
+        transform: translateY(0);
+        pointer-events: auto;
+      }
+
+      #debug-status.error {
+        color: var(--bad);
+      }
+
+      #touch-controls {
+        display: none;
+      }
+
+      html.mobile-preview {
+        --page-pad: 8px;
+        --stage-gap: 8px;
+      }
+
+      html.mobile-preview main {
+        width: 100%;
+        align-items: center;
+        justify-content: flex-start;
+        padding:
+          calc(env(safe-area-inset-top) + var(--page-pad))
+          calc(env(safe-area-inset-right) + var(--page-pad))
+          calc(env(safe-area-inset-bottom) + var(--page-pad))
+          calc(env(safe-area-inset-left) + var(--page-pad));
+      }
+
+      html.mobile-preview #game-shell {
+        order: 1;
+        flex: 0 0 auto;
+        width: min(100%, calc((50dvh - env(safe-area-inset-top) - var(--page-pad)) * 4 / 3));
+        max-height: min(50dvh, calc((100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - (var(--page-pad) * 2)) * 0.75));
+        padding: 7px;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.08),
+          0 16px 38px rgba(0, 0, 0, 0.48);
+      }
+
+      html.mobile-preview #logo-stage {
+        order: 2;
+        position: relative;
+        flex: 1 1 auto;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        max-height: none;
+        overflow: hidden;
+        border-radius: 10px;
+      }
+
+      html.mobile-preview #title-logo {
+        position: absolute;
+        inset: 50% auto auto 50%;
+        width: min(116vw, 760px);
+        height: auto;
+        max-width: none;
+        max-height: 74%;
+        opacity: 0.22;
+        transform: translate(-50%, -50%);
+        filter: saturate(0.95) drop-shadow(0 18px 28px rgba(0, 0, 0, 0.42));
+        pointer-events: none;
+      }
+
+      html.mobile-preview .fallback-logo {
+        position: absolute;
+        inset: 50% auto auto 50%;
+        width: 110vw;
+        opacity: 0.2;
+        transform: translate(-50%, -50%);
+        font-size: 42px;
+        pointer-events: none;
+      }
+
+      html.mobile-preview #touch-controls {
+        position: relative;
+        z-index: 2;
+        width: min(100%, 620px);
+        height: 100%;
+        min-height: 190px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: center;
+        gap: 18px;
+        padding: 8px 4px 10px;
+        touch-action: none;
+        user-select: none;
+      }
+
+      html.mobile-preview .touch-dpad {
+        position: relative;
+        width: min(44vw, 190px);
+        aspect-ratio: 1;
+        justify-self: start;
+      }
+
+      html.mobile-preview .touch-actions {
+        width: min(44vw, 190px);
+        aspect-ratio: 1;
+        justify-self: end;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 1fr 1fr;
+        gap: 12px;
+        align-items: center;
+      }
+
+      html.mobile-preview .touch-system {
+        position: absolute;
+        left: 50%;
+        bottom: max(4px, env(safe-area-inset-bottom));
+        display: flex;
+        gap: 12px;
+        transform: translateX(-50%);
+      }
+
+      html.mobile-preview .touch-button {
+        border: 1px solid rgba(248, 245, 223, 0.2);
+        background: rgba(8, 9, 13, 0.42);
+        color: rgba(248, 245, 223, 0.82);
+        backdrop-filter: blur(10px);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.09),
+          0 12px 28px rgba(0, 0, 0, 0.24);
+        touch-action: none;
+        user-select: none;
+      }
+
+      html.mobile-preview .touch-button:active,
+      html.mobile-preview .touch-button.pressed {
+        background: rgba(94, 231, 198, 0.28);
+        color: #fff;
+        transform: translateY(1px);
+      }
+
+      html.mobile-preview .touch-dpad .touch-button {
+        position: absolute;
+        width: 35%;
+        height: 35%;
+        border-radius: 8px;
+        font-size: 18px;
+        font-weight: 900;
+      }
+
+      html.mobile-preview .touch-up {
+        left: 32.5%;
+        top: 0;
+      }
+
+      html.mobile-preview .touch-down {
+        left: 32.5%;
+        bottom: 0;
+      }
+
+      html.mobile-preview .touch-left {
+        left: 0;
+        top: 32.5%;
+      }
+
+      html.mobile-preview .touch-right {
+        right: 0;
+        top: 32.5%;
+      }
+
+      html.mobile-preview .touch-actions .touch-button {
+        width: 100%;
+        aspect-ratio: 1;
+        border-radius: 999px;
+        font-size: 22px;
+        font-weight: 900;
+      }
+
+      html.mobile-preview .touch-a {
+        grid-column: 2;
+        grid-row: 1;
+      }
+
+      html.mobile-preview .touch-b {
+        grid-column: 1;
+        grid-row: 2;
+      }
+
+      html.mobile-preview .touch-system .touch-button {
+        min-width: 64px;
+        height: 28px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0;
+        text-transform: uppercase;
+      }
+
+      html.mobile-preview #status-control {
+        right: calc(env(safe-area-inset-right) + 10px);
+        bottom: calc(env(safe-area-inset-bottom) + 10px);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section id="logo-stage" aria-label="game logo">
+        <div id="touch-controls" aria-label="virtual gamepad">
+          <div class="touch-dpad" aria-label="directional pad">
+            <button class="touch-button touch-up" type="button" data-key="up" aria-label="Up">▲</button>
+            <button class="touch-button touch-down" type="button" data-key="down" aria-label="Down">▼</button>
+            <button class="touch-button touch-left" type="button" data-key="left" aria-label="Left">◀</button>
+            <button class="touch-button touch-right" type="button" data-key="right" aria-label="Right">▶</button>
+          </div>
+          <div class="touch-actions" aria-label="action buttons">
+            <button class="touch-button touch-a" type="button" data-key="a" aria-label="A">A</button>
+            <button class="touch-button touch-b" type="button" data-key="b" aria-label="B">B</button>
+          </div>
+          <div class="touch-system" aria-label="system buttons">
+            <button class="touch-button" type="button" data-key="select" aria-label="Select">Select</button>
+            <button class="touch-button" type="button" data-key="start" aria-label="Start">Start</button>
+          </div>
+        </div>
+      </section>
+      <section id="game-shell" aria-label="game preview">
+        <div id="game"></div>
+      </section>
+    </main>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <aside id="status-control">
+      <button id="status-toggle" type="button" aria-label="Show preview status" aria-describedby="status-panel">i</button>
+      <div id="status-panel" aria-live="polite">
+        <span id="debug-status"></span>
+        <span id="gamepad-status"></span>
+        <span id="input-status"></span>
+        <span id="palette-label"></span>
+      </div>
+    </aside>
+    <script src="/web/romhack-preview/vendor/binjgb.js"></script>
+    <script src="/web/romhack-preview/preview.js?v=binjgb-live-refresh-20260501"></script>
+  </body>
+</html>

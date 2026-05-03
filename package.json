@@ -1,0 +1,11 @@
+{
+  "name": "prompt-to-romhack",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "doctor": "node scripts/prompt-to-romhack.mjs doctor",
+    "vendor:rgbds": "node scripts/prompt-to-romhack.mjs vendor-rgbds",
+    "check": "node --check scripts/prompt-to-romhack.mjs && node --check tools/prompt-to-romhack/scripts/prompt_to_romhack.mjs && node --check tools/prompt-to-romhack/scripts/romhack_catalog.mjs && node --check tools/prompt-to-romhack/scripts/romhack_battle.mjs && node --check tools/prompt-to-romhack/scripts/romhack_scripts.mjs && node --check tools/prompt-to-romhack/scripts/headless/runner.cjs"
+  }
+}

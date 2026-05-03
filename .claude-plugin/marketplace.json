@@ -1,0 +1,14 @@
+{
+  "name": "prompt-to-romhack-local",
+  "description": "Local marketplace for the Prompt to Romhack Claude plugin.",
+  "owner": {
+    "name": "Prompt to Romhack Contributors"
+  },
+  "plugins": [
+    {
+      "name": "prompt-to-romhack",
+      "source": "./",
+      "description": "Prompt-driven romhack workflow tooling, starting with Pokemon Red, Blue, and Yellow pret disassemblies."
+    }
+  ]
+}

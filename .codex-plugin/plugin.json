@@ -1,0 +1,37 @@
+{
+  "name": "prompt-to-romhack",
+  "version": "0.1.0",
+  "description": "Prompt-driven romhack workflow tooling, starting with Pokemon Red, Blue, and Yellow pret disassemblies.",
+  "author": {
+    "name": "Prompt to Romhack Contributors"
+  },
+  "license": "MIT",
+  "keywords": [
+    "pokemon",
+    "romhack",
+    "game-boy",
+    "rgbds",
+    "pret"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Prompt to Romhack",
+    "shortDescription": "Clone, edit, build, smoke-test, and preview romhacks from annotated disassemblies.",
+    "longDescription": "A plugin that turns prompts into verified romhack edits, starting with the pokered and pokeyellow pret disassemblies. It bootstraps a workspace from pret or a fork, vendors RGBDS, installs Node verification helpers, and guides agents through focused edits, builds, headless smoke tests, live preview controls, and browser review.",
+    "developerName": "Prompt to Romhack Contributors",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Write",
+      "Interactive",
+      "Local Tooling"
+    ],
+    "defaultPrompt": [
+      "Clone pokered and prepare a prompt-to-romhack workspace.",
+      "Build and preview a Pokemon Red romhack from a prompt.",
+      "Make a Pokemon Yellow romhack from a fork."
+    ],
+    "brandColor": "#D83A34",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
+}
